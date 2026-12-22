@@ -1,0 +1,12 @@
+{
+  "name": "Ping",
+  "short_name": "Ping",
+  "description": "Connect. Chat. Ping.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050505",
+  "theme_color": "#ff123d",
+  "icons": []
+}
