@@ -1,19 +1,22 @@
+
 import { createClient } from
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-const SUPABASE_URL = "https://fuosnasewibwkdnvrcet.supabase.co";
+const SUPABASE_URL =
+  "https://fuosnasewibwkdnvrcet.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_xwFHRnyQI9QjQPnjbOXzdA_PqS_9N4e";
+const SUPABASE_KEY =
+  "sb_publishable_xwFHRnyQI9QjQPnjbOXzdA_PqS_9N4e";
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const REDIRECT_URL =
+  "https://alybinomer-sys.github.io/Ping-app-2.0/";
+
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const app = document.getElementById("app");
-
-let otpTimer;
-let resendTimer;
-let remainingSeconds = 300;
-let resendSeconds = 30;
-let currentEmail = "";
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -42,14 +45,7 @@ function message(text, type = "error") {
   element.className = "message " + type;
 }
 
-function stopTimers() {
-  clearInterval(otpTimer);
-  clearInterval(resendTimer);
-}
-
-function showAuth(mode = "signup") {
-  stopTimers();
-
+function showAuth(mode = "signup", notice = "") {
   const isSignup = mode === "signup";
 
   app.innerHTML = `
@@ -58,6 +54,7 @@ function showAuth(mode = "signup") {
         ${logo()}
 
         <h2>${isSignup ? "Create your account" : "Welcome back"}</h2>
+
         <p class="subheading">
           ${isSignup
             ? "Join the next way to connect."
@@ -65,17 +62,10 @@ function showAuth(mode = "signup") {
         </p>
 
         <form id="authForm">
-          ${isSignup ? `
-            <label>Email address</label>
-            <input id="email" type="email"
-              placeholder="you@example.com" required
-              autocomplete="email">
-          ` : `
-            <label>Email address</label>
-            <input id="email" type="email"
-              placeholder="you@example.com" required
-              autocomplete="email">
-          `}
+          <label>Email address</label>
+          <input id="email" type="email"
+            placeholder="you@example.com" required
+            autocomplete="email">
 
           <label>Password</label>
           <input id="password" type="password"
@@ -106,273 +96,118 @@ function showAuth(mode = "signup") {
     </section>
   `;
 
+  if (notice) message(notice, "success");
+
   document.getElementById("switchMode").onclick = () =>
     showAuth(isSignup ? "login" : "signup");
 
-  document.getElementById("authForm").onsubmit = async event => {
-    event.preventDefault();
+  document.getElementById("authForm").onsubmit =
+    async event => {
+      event.preventDefault();
 
-    const email = document.getElementById("email")
-      .value.trim().toLowerCase();
+      const email = document.getElementById("email")
+        .value.trim().toLowerCase();
 
-    const password = document.getElementById("password").value;
+      const password =
+        document.getElementById("password").value;
 
-    const button = event.submitter;
-    button.disabled = true;
-    button.textContent = "PLEASE WAIT...";
+      const button = event.submitter;
+      button.disabled = true;
+      button.textContent = "PLEASE WAIT...";
 
-    try {
-      if (isSignup) {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password
-        });
+      try {
+        if (isSignup) {
+          const { data, error } =
+            await supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                emailRedirectTo: REDIRECT_URL
+              }
+            });
 
-        if (error) throw error;
+          if (error) throw error;
 
-        if (data.session) {
-          await showProfileSetup();
+          if (data.session) {
+            await continueToProfile(data.user);
+            return;
+          }
+
+          if (
+            data.user &&
+            data.user.identities &&
+            data.user.identities.length === 0
+          ) {
+            showAuth(
+              "login",
+              "If you already have a Ping account, sign in using your email and password."
+            );
+            return;
+          }
+
+          showCheckEmail(email);
+
         } else {
-          currentEmail = email;
-          showOTP();
+          const { data, error } =
+            await supabase.auth.signInWithPassword({
+              email,
+              password
+            });
+
+          if (error) throw error;
+
+          await continueToProfile(data.user);
         }
-      } else {
-        const { data, error } =
-          await supabase.auth.signInWithPassword({
-            email,
-            password
-          });
 
-        if (error) throw error;
-
-        await continueToProfile(data.user);
+      } catch (error) {
+        message(error.message);
+        button.disabled = false;
+        button.textContent = isSignup
+          ? "CREATE ACCOUNT"
+          : "SIGN IN";
       }
-    } catch (error) {
-      message(error.message);
-      button.disabled = false;
-      button.textContent = isSignup
-        ? "CREATE ACCOUNT"
-        : "SIGN IN";
-    }
-  };
+    };
 }
 
-function showOTP() {
-  stopTimers();
-
-  remainingSeconds = 300;
-  resendSeconds = 30;
-
+function showCheckEmail(email) {
   app.innerHTML = `
     <section class="auth-page">
-      <div class="auth-card otp-card">
+      <div class="auth-card">
         ${logo()}
 
-        <h2>Verify your email</h2>
+        <div class="welcome-icon">✓</div>
+
+        <h2>Check your email</h2>
 
         <p class="subheading">
-          We sent a six-digit verification code to
-          <strong>${escapeHTML(currentEmail)}</strong>.
+          We've requested an email confirmation for:
         </p>
 
-        <form id="otpForm">
-          <div class="otp-boxes">
-            ${Array.from({ length: 6 }, (_, i) => `
-              <input
-                class="otp-input"
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="1"
-                autocomplete="${i === 0 ? "one-time-code" : "off"}"
-                aria-label="Verification digit ${i + 1}"
-                ${i === 0 ? "autofocus" : ""}
-              >
-            `).join("")}
-          </div>
-
-          <p id="message" class="message"></p>
-
-          <p class="timer-text">
-            Code expires in <strong id="countdown">05:00</strong>
-          </p>
-
-          <button class="primary-button" type="submit">
-            VERIFY CODE
-          </button>
-        </form>
-
-        <p class="switch-text">
-          Didn't receive a code?
-          <button class="text-button" id="resendButton"
-            disabled>
-            Resend code (30s)
-          </button>
+        <p class="email-display">
+          <strong>${escapeHTML(email)}</strong>
         </p>
 
-        <button class="text-button" id="backButton">
-          Back to sign up
+        <p class="email-instructions">
+          Open the confirmation link in your email
+          to activate your Ping account.
+        </p>
+
+        <p class="hint">
+          If you don't see the email, check your spam
+          or junk folder.
+        </p>
+
+        <button class="primary-button" id="backToLogin">
+          BACK TO SIGN IN
         </button>
+
+        <p id="message" class="message"></p>
       </div>
     </section>
   `;
 
-  const boxes = [...document.querySelectorAll(".otp-input")];
-
-  boxes[0].focus();
-
-  boxes.forEach((box, index) => {
-    box.addEventListener("input", () => {
-      box.value = box.value.replace(/\D/g, "").slice(-1);
-
-      if (box.value && index < 5) {
-        boxes[index + 1].focus();
-      }
-    });
-
-    box.addEventListener("keydown", event => {
-      if (event.key === "Backspace" &&
-          !box.value && index > 0) {
-        boxes[index - 1].focus();
-      }
-
-      if (event.key === "ArrowLeft" && index > 0) {
-        boxes[index - 1].focus();
-      }
-
-      if (event.key === "ArrowRight" && index < 5) {
-        boxes[index + 1].focus();
-      }
-    });
-
-    box.addEventListener("paste", event => {
-      event.preventDefault();
-
-      const pasted = event.clipboardData
-        .getData("text")
-        .replace(/\D/g, "")
-        .slice(0, 6);
-
-      pasted.split("").forEach((digit, i) => {
-        boxes[i].value = digit;
-      });
-
-      boxes[Math.min(pasted.length, 5)].focus();
-    });
-  });
-
-  document.getElementById("otpForm").onsubmit =
-    async event => {
-      event.preventDefault();
-
-      const token = boxes.map(box => box.value).join("");
-
-      if (!/^\d{6}$/.test(token)) {
-        message("Please enter all six digits.");
-        return;
-      }
-
-      const button = event.submitter;
-      button.disabled = true;
-      button.textContent = "VERIFYING...";
-
-      try {
-        const { data, error } =
-          await supabase.auth.verifyOtp({
-            email: currentEmail,
-            token,
-            type: "signup"
-          });
-
-        if (error) throw error;
-
-        stopTimers();
-        await continueToProfile(data.user);
-      } catch (error) {
-        message(error.message);
-        button.disabled = false;
-        button.textContent = "VERIFY CODE";
-      }
-    };
-
-  document.getElementById("resendButton").onclick =
-    async () => {
-      const button = document.getElementById("resendButton");
-      button.disabled = true;
-      button.textContent = "SENDING...";
-
-      try {
-        const { error } = await supabase.auth.resend({
-          type: "signup",
-          email: currentEmail
-        });
-
-        if (error) throw error;
-
-        remainingSeconds = 300;
-        message("A new code has been sent.", "success");
-        startCountdown();
-      } catch (error) {
-        message(error.message);
-        button.disabled = false;
-        button.textContent = "Try again";
-      }
-    };
-
-  document.getElementById("backButton").onclick =
-    () => showAuth("signup");
-
-  startCountdown();
-}
-
-function startCountdown() {
-  clearInterval(otpTimer);
-  clearInterval(resendTimer);
-
-  otpTimer = setInterval(() => {
-    remainingSeconds--;
-
-    const countdown = document.getElementById("countdown");
-
-    if (!countdown) {
-      clearInterval(otpTimer);
-      return;
-    }
-
-    const minutes = Math.floor(remainingSeconds / 60);
-    const seconds = remainingSeconds % 60;
-
-    countdown.textContent =
-      `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-
-    if (remainingSeconds <= 0) {
-      clearInterval(otpTimer);
-      message("Your code may have expired. Request a new one.");
-    }
-  }, 1000);
-
-  const resendButton = document.getElementById("resendButton");
-
-  resendButton.disabled = true;
-  resendSeconds = 30;
-
-  resendTimer = setInterval(() => {
-    resendSeconds--;
-
-    if (!document.getElementById("resendButton")) {
-      clearInterval(resendTimer);
-      return;
-    }
-
-    if (resendSeconds <= 0) {
-      clearInterval(resendTimer);
-      resendButton.disabled = false;
-      resendButton.textContent = "Resend code";
-    } else {
-      resendButton.textContent =
-        `Resend code (${resendSeconds}s)`;
-    }
-  }, 1000);
+  document.getElementById("backToLogin").onclick = () =>
+    showAuth("login");
 }
 
 async function continueToProfile(user) {
@@ -382,9 +217,7 @@ async function continueToProfile(user) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   if (data) {
     showWelcome(data.display_name);
@@ -449,7 +282,9 @@ function showProfileSetup() {
           .value.trim() || null;
 
       if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-        message("Username must be 3–20 characters using letters, numbers or underscores.");
+        message(
+          "Username must be 3–20 characters using letters, numbers or underscores."
+        );
         return;
       }
 
@@ -458,9 +293,10 @@ function showProfileSetup() {
       button.textContent = "SAVING...";
 
       try {
-        const { data: { user } } =
+        const { data: { user }, error: userError } =
           await supabase.auth.getUser();
 
+        if (userError) throw userError;
         if (!user) throw new Error("Please sign in again.");
 
         const { error } = await supabase
@@ -475,6 +311,7 @@ function showProfileSetup() {
         if (error) throw error;
 
         showWelcome(displayName);
+
       } catch (error) {
         message(error.message);
         button.disabled = false;
@@ -530,6 +367,7 @@ async function startApp() {
     } else {
       showAuth("signup");
     }
+
   } catch (error) {
     app.innerHTML = `
       <section class="auth-page">
