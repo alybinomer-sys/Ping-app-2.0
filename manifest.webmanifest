@@ -1,12 +1,22 @@
 {
-  "name": "Ping",
+  "id": "./",
+  "name": "Ping — Connect. Chat. Ping.",
   "short_name": "Ping",
-  "description": "Connect. Chat. Ping.",
+  "description": "The next way to connect. Ping is coming soon.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#050505",
   "theme_color": "#ff123d",
-  "icons": []
+  "categories": ["social", "communication"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
+
