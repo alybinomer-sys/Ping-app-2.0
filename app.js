@@ -8,3 +8,12 @@ app.innerHTML = `
   </section>
 `;
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => {
+        console.error("Ping service worker failed:", error);
+      });
+  });
+}
+
