@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --black: #050505;
+  --red: #ff123d;
+  --red-bright: #ff3155;
+  --white: #ffffff;
+  --muted: #888888;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--black);
+  color: var(--white);
+  font-family: 'Inter', sans-serif;
+}
+
+#app {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+}
+
+#loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.ping-logo {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border: 3px solid var(--red);
+  border-radius: 32px;
+  background:
+    radial-gradient(circle at 35% 25%, #3a0712, #100307 70%);
+  color: white;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 66px;
+  font-weight: 900;
+  font-style: italic;
+  text-shadow:
+    0 0 5px white,
+    0 0 14px var(--red),
+    0 0 28px var(--red);
+  box-shadow:
+    0 0 8px var(--red),
+    0 0 25px #ff123d88,
+    inset 0 0 22px #ff123d33;
+  animation: logoGlow 2s ease-in-out infinite alternate;
+}
+
+.ping-logo::after {
+  content: "";
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  bottom: -11px;
+  right: 10px;
+  background: #160308;
+  border-right: 3px solid var(--red);
+  border-bottom: 3px solid var(--red);
+  transform: rotate(35deg) skew(10deg);
+  box-shadow: 4px 4px 12px #ff123d66;
+  z-index: -1;
+}
+
+#loading-screen h1 {
+  margin: 12px 0 0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 9px;
+  color: white;
+  text-shadow: 0 0 18px #ff123d99;
+}
+
+#loading-screen p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+@keyframes logoGlow {
+  from {
+    box-shadow:
+      0 0 8px var(--red),
+      0 0 18px #ff123d66,
+      inset 0 0 15px #ff123d22;
+  }
+  to {
+    box-shadow:
+      0 0 12px var(--red),
+      0 0 40px #ff123d99,
+      0 0 65px #ff123d44,
+      inset 0 0 28px #ff123d55;
+  }
+}
