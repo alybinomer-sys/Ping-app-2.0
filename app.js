@@ -1,4 +1,3 @@
-
 import { createClient } from
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
@@ -96,7 +95,9 @@ function showAuth(mode = "signup", notice = "") {
     </section>
   `;
 
-  if (notice) message(notice, "success");
+  if (notice) {
+    message(notice, "success");
+  }
 
   document.getElementById("switchMode").onclick = () =>
     showAuth(isSignup ? "login" : "signup");
@@ -341,9 +342,38 @@ function showWelcome(name) {
           <span></span>
           STAY TUNED
         </div>
+
+        <p id="message" class="message"></p>
+
+        <button class="text-button" id="logoutButton">
+          LOG OUT
+        </button>
       </div>
     </section>
   `;
+
+  document.getElementById("logoutButton").onclick =
+    async () => {
+      const button =
+        document.getElementById("logoutButton");
+
+      button.disabled = true;
+      button.textContent = "SIGNING OUT...";
+
+      try {
+        const { error } =
+          await supabase.auth.signOut();
+
+        if (error) throw error;
+
+        showAuth("login");
+
+      } catch (error) {
+        message(error.message);
+        button.disabled = false;
+        button.textContent = "LOG OUT";
+      }
+    };
 }
 
 async function startApp() {
